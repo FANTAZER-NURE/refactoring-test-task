@@ -27,38 +27,31 @@
 1. docker compose -f docker-compose.dev.yml up --build -d
 ```
 
-## Refactoring
+## Рефакторинг
+Мета: поліпшити структуру коду, надійність і безпеку без зміни бізнес-поведінки. Працюйте невеликими, перевіреними комітами та оновлюйте документацію за потреби.
 
-Goal: Improve code structure, reliability, and security without changing business behavior. Work in small, reviewable commits and update docs where needed.
+- Головне
+  - Замініть власний SHA-256 в `AppService` на Node `crypto` за допомогою невеликого `HashingService`.
+  - Введіть `ConfigModule` і схему перевірки (наприклад, Joi). Припиніть читати `process.env` безпосередньо в сервісах; замість цього вставте `ConfigService`.
+  - Увімкніть глобальну валідацію: `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` в `main.ts`.
+  - Уніфікуйте рівень серйозності логів: виберіть малі або великі літери для бекенду та фронтенду; відповідно адаптуйте рендеринг інтерфейсу користувача.
 
-- Core
-  - Replace custom SHA-256 in `AppService` with Node `crypto` via a small `HashingService`.
-  - Introduce `ConfigModule` and a validation schema (e.g., Joi). Stop reading `process.env` directly in services; inject `ConfigService` instead.
-  - Enable global validation: `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` in `main.ts`.
-  - Unify logging severity: pick lowercase or uppercase across backend and frontend; adapt the UI rendering accordingly.
+- Модуляризація
+- Розділіть `AppService` на спеціалізовані сервіси та модулі:
+- `LeadsService`: координує створення лідів та викликає інтеграції.
+    - `FacebookService`, `RobotnikService`, `ElnopyService`, `AlterService` всередині `IntegrationsModule`.
+- `TelegramService` всередині `NotificationsModule`.
+- Зберегти `AppController` тонким; розглянути можливість використання `AdminController` для кінцевих точок адміністратора.
 
-- Modularization
-  - Split `AppService` into focused services and modules:
-    - `LeadsService`: orchestrates lead creation and calls integrations.
-    - `FacebookService`, `RobotnikService`, `ElnopyService`, `AlterService` inside an `IntegrationsModule`.
-    - `TelegramService` inside a `NotificationsModule`.
-  - Keep `AppController` thin; consider an `AdminController` for admin endpoints.
+- База даних
+  - Очищення схеми Prisma:
+    - Видалити дублікат `Lead.fullphone` (використовувати `fullPhone`).
+    - Перетворити `Logs.severity` на перелік або стандартизувати до єдиного регістру; додати індекси до `timestamp`, `leadId`, `severity`, `context`.
+    - Виправити зв'язок `Logs` з `Lead` (немає `Lead[]` на `Logs`).
+  - Надати міграцію та, за потреби, скрипт для заповнення даних.
 
-- Database
-  - Prisma schema cleanup:
-    - Remove duplicate `Lead.fullphone` (use `fullPhone`).
-    - Convert `Logs.severity` to enum or standardize to a single casing; add indexes on `timestamp`, `leadId`, `severity`, `context`.
-    - Fix `Logs` relation to `Lead` (no `Lead[]` on `Logs`).
-  - Provide a migration and, if needed, a data backfill script.
-
-- Frontend
-  - Replace `NEXT_PUBLIC_PASSWORD` + `localStorage` with authenticated requests (e.g., Basic Auth proxied by server or a simple JWT flow) for `/api/logs`.
-  - Ensure severity display is casing-agnostic or mapped to the backend enum.
-
-- DevOps (nice to have)
-  - Align env naming: backend uses `PORT`; Next app uses `NEXT_PUBLIC_LOGS_URL`. Remove unused `REACT_APP_*` vars in compose.
-  - There is `compose.dev.yaml`. It is for local development.
-
+- Фронтенд
+  - Замінити `NEXT_PUBLIC_PASSWORD` + `localStorage` на автентифікацію
 -----------------------------------------------------------------------------------------------
 
 
