@@ -49,8 +49,44 @@
     - Перетворити `Logs.severity` на перелік або стандартизувати до єдиного регістру; додати індекси до `timestamp`, `leadId`, `severity`, `context`.
     - Виправити зв'язок `Logs` з `Lead` (немає `Lead[]` на `Logs`).
 
-- Фронтенд
-  - Замінити `NEXT_PUBLIC_PASSWORD` + `localStorage` на автентифікацію
+- Замініть `NEXT_PUBLIC_PASSWORD` + `localStorage` на автентифіковані запити (наприклад, Basic Auth, проксі-сервер або простий JWT-потік) для `/api/logs`.
+  - Переконайтеся, що відображення рівня серйозності не залежить від регістру або відповідає переліку бекенду.
+
+- DevOps (бажано)
+  - Узгодьте іменування середовищ: бекенд використовує `PORT`; наступна програма використовує `NEXT_PUBLIC_LOGS_URL`. Видаліть невикористані змінні `REACT_APP_*` у compose.
+  - Існує `compose.dev.yaml`. Він призначений для локальної розробки.
+
+## Refactoring
+
+Goal: Improve code structure, reliability, and security without changing business behavior. Work in small, reviewable commits and update docs where needed.
+
+- Core
+  - Replace custom SHA-256 in `AppService` with Node `crypto` via a small `HashingService`.
+  - Introduce `ConfigModule` and a validation schema (e.g., Joi). Stop reading `process.env` directly in services; inject `ConfigService` instead.
+  - Enable global validation: `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })` in `main.ts`.
+  - Unify logging severity: pick lowercase or uppercase across backend and frontend; adapt the UI rendering accordingly.
+
+- Modularization
+  - Split `AppService` into focused services and modules:
+    - `LeadsService`: orchestrates lead creation and calls integrations.
+    - `FacebookService`, `RobotnikService`, `ElnopyService`, `AlterService` inside an `IntegrationsModule`.
+    - `TelegramService` inside a `NotificationsModule`.
+  - Keep `AppController` thin; consider an `AdminController` for admin endpoints.
+
+- Database
+  - Prisma schema cleanup:
+    - Remove duplicate `Lead.fullphone` (use `fullPhone`).
+    - Convert `Logs.severity` to enum or standardize to a single casing; add indexes on `timestamp`, `leadId`, `severity`, `context`.
+    - Fix `Logs` relation to `Lead` (no `Lead[]` on `Logs`).
+  - Provide a migration and, if needed, a data backfill script.
+
+- Frontend
+  - Replace `NEXT_PUBLIC_PASSWORD` + `localStorage` with authenticated requests (e.g., Basic Auth proxied by server or a simple JWT flow) for `/api/logs`.
+  - Ensure severity display is casing-agnostic or mapped to the backend enum.
+
+- DevOps (nice to have)
+  - Align env naming: backend uses `PORT`; Next app uses `NEXT_PUBLIC_LOGS_URL`. Remove unused `REACT_APP_*` vars in compose.
+  - There is `compose.dev.yaml`. It is for local development.
 -----------------------------------------------------------------------------------------------
 
 
