@@ -28,7 +28,8 @@ services:
     ports:
       - '${LEAD_HANDLER_FRONTEND_PORT}:${LEAD_HANDLER_FRONTEND_PORT}'
     environment:
-      - REACT_APP_API_URL=${REACT_APP_API_URL}
+      - NEXT_PUBLIC_LOGS_URL=${NEXT_PUBLIC_LOGS_URL}
+      - LOGS_BACKEND_URL=${LOGS_BACKEND_URL}
       - LEAD_HANDLER_FRONTEND_PORT=${LEAD_HANDLER_FRONTEND_PORT}
     working_dir: /usr/src/app
     volumes:
