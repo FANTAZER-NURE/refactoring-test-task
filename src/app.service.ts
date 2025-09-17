@@ -4,8 +4,8 @@ import { Lead } from '@prisma/client';
 import { PrismaService } from './prisma/prisma.service';
 import axios from 'axios';
 import { LogsService } from './logs/logs.service';
-import * as process from 'node:process';
 import { createHash } from 'node:crypto';
+import { TypedConfigService } from './config/typed-config.service';
 
 /**
  * The AppService class provides methods for handling lead creation,
@@ -21,8 +21,9 @@ export class AppService {
   constructor(
     private prisma: PrismaService,
     private logger: LogsService,
+    private readonly configService: TypedConfigService
   ) {
-    this.telegramBotToken = process.env.TELEGRAM_BOT_TOKEN;
+    this.telegramBotToken = this.configService.get('telegram_bot_token');
   }
 
   async createLead(createLeadDto: CreateLeadDto): Promise<string> {
@@ -56,11 +57,21 @@ export class AppService {
         // Create the related FBData in the same operation
         FBData: {
           create: {
-            em: createHash('md5').update(createLeadDto.email?.toLowerCase() || '').digest('hex'),
-            fn: createHash('md5').update(createLeadDto.fname?.toLowerCase() || '').digest('hex'),
-            ln: createHash('md5').update(createLeadDto.lname?.toLowerCase() || '').digest('hex'),
-            ph: createHash('md5').update(createLeadDto.fullPhone?.toLowerCase() || '').digest('hex'),
-            country: createHash('md5').update(createLeadDto.country?.toLowerCase() || '').digest('hex'),
+            em: createHash('md5')
+              .update(createLeadDto.email?.toLowerCase() || '')
+              .digest('hex'),
+            fn: createHash('md5')
+              .update(createLeadDto.fname?.toLowerCase() || '')
+              .digest('hex'),
+            ln: createHash('md5')
+              .update(createLeadDto.lname?.toLowerCase() || '')
+              .digest('hex'),
+            ph: createHash('md5')
+              .update(createLeadDto.fullPhone?.toLowerCase() || '')
+              .digest('hex'),
+            country: createHash('md5')
+              .update(createLeadDto.country?.toLowerCase() || '')
+              .digest('hex'),
             client_ip_address: createLeadDto.ip,
             client_user_agent: createLeadDto.userAgent,
             fbc: createLeadDto.fbc,
@@ -105,7 +116,7 @@ export class AppService {
           'Lead',
           lead,
           createLeadDto.fb_token,
-          createLeadDto.pixel,
+          createLeadDto.pixel
         );
         // await this.logger.info(`Do not sending data about registration...`, lead.id, 'facebook')
         // if (createLeadDto.funnel === 'Immediate Nextgen' || createLeadDto.funnel === 'immediate nextgen') {
@@ -115,7 +126,7 @@ export class AppService {
         await this.logger.error(
           `Error sending data to Facebook: ${fbError.message}`,
           lead.id,
-          'facebook',
+          'facebook'
         );
       }
     }
@@ -130,7 +141,7 @@ export class AppService {
         await this.logger.info(
           `Telegram notification skipped: Lead is a test lead`,
           lead.id,
-          'telegram',
+          'telegram'
         );
       } else {
         await this.sendTelegramNotification(lead, createLeadDto);
@@ -139,7 +150,7 @@ export class AppService {
       await this.logger.error(
         `Error sending Telegram notification: ${telegramError.message}`,
         lead.id,
-        'telegram',
+        'telegram'
       );
     }
 
@@ -148,18 +159,18 @@ export class AppService {
       createLeadDto.buyerId,
       createLeadDto.offerId,
       createLeadDto.flowId,
-      lead.id,
+      lead.id
     );
   }
 
   async toggleLeadDestination(
-    destination: 'robotnik' | 'elnopy',
+    destination: 'robotnik' | 'elnopy'
   ): Promise<{ currentDestination: string }> {
     this.isSendToRobotnik = destination === 'robotnik';
     await this.logger.info(
       `Lead destination switched to ${destination}`,
       0,
-      'toggle',
+      'toggle'
     );
     return {
       currentDestination: this.isSendToRobotnik ? 'robotnik' : 'elnopy',
@@ -182,7 +193,7 @@ export class AppService {
 
   async sendToRobotnik(
     createLeadDto: CreateLeadDto,
-    leadId: number,
+    leadId: number
   ): Promise<string> {
     try {
       const data = {
@@ -226,12 +237,10 @@ export class AppService {
         },
       };
 
-      console.log(process.env.ROBOTNIK_URL);
-
       const config = {
         method: 'post',
         maxBodyLength: Infinity,
-        url: process.env.ROBOTNIK_URL,
+        url: this.configService.get('robotnik_url'),
         timeout: 10000,
         headers: {
           'Content-Type': 'application/json',
@@ -247,7 +256,7 @@ export class AppService {
         await this.logger.error(
           `Error sending data to Robotnik: ${response.data.errors[0].message}`,
           leadId,
-          'robotnik',
+          'robotnik'
         );
         return response.data.errors[0].message;
       }
@@ -255,7 +264,7 @@ export class AppService {
       await this.logger.info(
         `Data sent to Robotnik: ${JSON.stringify(response.data)}`,
         leadId,
-        'robotnik',
+        'robotnik'
       );
 
       if (response.data.data.createLeadFromApi.autologin) {
@@ -268,14 +277,14 @@ export class AppService {
         await this.logger.error(
           `Error sending data to Robotnik: ${error}`,
           leadId,
-          'robotnik',
+          'robotnik'
         );
         return 'Something went wrong, please try again later';
       }
       await this.logger.error(
         `Error sending data to Robotnik: ${error.response.data}`,
         leadId,
-        'robotnik',
+        'robotnik'
       );
       return error.response.data;
     }
@@ -290,7 +299,7 @@ export class AppService {
           timeout: 10000,
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${process.env.SMSCLUB_API_KEY}`,
+            Authorization: `Bearer ${this.configService.get('smsclub_api_key')}`,
           },
           data: {
             src_addr: 'Vebinar',
@@ -306,7 +315,7 @@ export class AppService {
           await this.logger.error(
             `SMS sending failed: ${response.statusText}`,
             lead.id,
-            'sms',
+            'sms'
           );
         }
       }
@@ -314,7 +323,7 @@ export class AppService {
       await this.logger.error(
         `SMS sending error: ${error.message}`,
         lead.id,
-        'sms',
+        'sms'
       );
     }
   }
@@ -332,7 +341,7 @@ export class AppService {
     createLeadDto: CreateLeadDto,
     linkId: string,
     token: string,
-    leadId: number,
+    leadId: number
   ): Promise<string> {
     const dataForElnopy = {
       link_id: linkId,
@@ -369,7 +378,7 @@ export class AppService {
         await this.logger.info(
           `Elnopy API Response: ${JSON.stringify(response.data)}`,
           leadId,
-          'elnopy',
+          'elnopy'
         );
         if (response.data.autologin !== null) {
           return response.data.autologin;
@@ -385,7 +394,7 @@ export class AppService {
             data: response.data,
           })}`,
           leadId,
-          'elnopy',
+          'elnopy'
         );
         // return response.data?.autologin || 'https://google.com';
         // throw new Error(errorMessage);
@@ -416,7 +425,7 @@ export class AppService {
             : null,
         })}`,
         leadId,
-        'elnopy',
+        'elnopy'
       );
 
       throw new Error(errorMessage);
@@ -428,7 +437,7 @@ export class AppService {
     buyerId: string,
     offerId: string,
     flowId: string,
-    leadId: number,
+    leadId: number
   ): Promise<string> {
     const dataForAlter = {
       name: createLeadDto.fname,
@@ -460,7 +469,7 @@ export class AppService {
     await this.logger.info(
       `Data for Alter: ${JSON.stringify(dataForAlter)}`,
       leadId,
-      'alter',
+      'alter'
     );
 
     try {
@@ -475,7 +484,7 @@ export class AppService {
         await this.logger.info(
           `Alter API Response: ${JSON.stringify(response.data)}`,
           leadId,
-          'alter',
+          'alter'
         );
         if (response.data?.url) {
           return response.data.url;
@@ -486,7 +495,7 @@ export class AppService {
         await this.logger.error(
           `Alter API Error: ${JSON.stringify(response.data)}`,
           leadId,
-          'alter',
+          'alter'
         );
         return response.data.error;
       }
@@ -494,7 +503,7 @@ export class AppService {
       await this.logger.error(
         `Alter API Error: ${JSON.stringify(error)}`,
         leadId,
-        'alter',
+        'alter'
       );
       throw new Error(error.message);
     }
@@ -504,7 +513,7 @@ export class AppService {
     eventName: string,
     leadData: Record<string, any>,
     fbToken: string,
-    fbPixel: string,
+    fbPixel: string
   ): Promise<Record<string, any> | null> {
     let attempt = 0;
     const maxAttempts = 3;
@@ -525,7 +534,7 @@ export class AppService {
           action_source: 'website',
           user_data: (({ id, leadId, ...rest }) => rest)(leadData.FBData),
           custom_data: (({ id, leadId, createdAt, ...rest }) => rest)(
-            leadData.ConversionEvent,
+            leadData.ConversionEvent
           ),
         },
       ],
@@ -538,7 +547,7 @@ export class AppService {
       await this.logger.info(
         `Attempt ${attempt} to send data to Facebook, with event: ${eventName}`,
         leadData.id,
-        'facebook',
+        'facebook'
       );
       try {
         const response = await axios({
@@ -558,7 +567,7 @@ export class AppService {
           {
             fBDataId: leadData.FBData.id,
             conversionEventId: leadData.ConversionEvent.id,
-          },
+          }
         );
 
         return response.data;
@@ -572,7 +581,7 @@ export class AppService {
             {
               fBDataId: leadData.FBData.id,
               conversionEventId: leadData.ConversionEvent.id,
-            },
+            }
           );
           if (
             error.response.status >= 400 &&
@@ -590,7 +599,7 @@ export class AppService {
           await this.logger.info(
             `Retrying in ${delayMs}ms`,
             leadData.id,
-            'facebook',
+            'facebook'
           );
           await new Promise((resolve) => setTimeout(resolve, delayMs));
         }
@@ -607,7 +616,7 @@ export class AppService {
       {
         fBDataId: leadData.FBData.id,
         conversionEventId: leadData.ConversionEvent.id,
-      },
+      }
     );
     throw lastError;
   }
@@ -653,12 +662,12 @@ export class AppService {
    *                  doesn't match any case, a default token is returned.
    */
   private generate_buyer_token(buyer: string): string {
-    const vlasnykToken = process.env.VLASYNK_TOKEN;
-    const legkokbbbToken = process.env.LEGKOKBBB_TOKEN;
-    const taipanToken = process.env.TAIPAN_TOKEN;
-    const onionToken = process.env.ONION_TOKEN;
-    const londonToken = process.env.LONDON_TOKEN;
-    const poolToken = process.env.POOL_TOKEN;
+    const vlasnykToken = this.configService.get('vlasnyk_token');
+    const legkokbbbToken = this.configService.get('legkokbbb_token');
+    const taipanToken = this.configService.get('taipan_token');
+    const onionToken = this.configService.get('onion_token');
+    const londonToken = this.configService.get('london_token');
+    const poolToken = this.configService.get('pool_token');
 
     switch (buyer) {
       case 'vlasnyk':
@@ -740,13 +749,13 @@ export class AppService {
    */
   private async sendTelegramNotification(
     lead: Lead,
-    createLeadDto: CreateLeadDto,
+    createLeadDto: CreateLeadDto
   ): Promise<void> {
     if (!this.telegramBotToken) {
       await this.logger.info(
         `Telegram notification skipped: Missing bot token`,
         lead.id,
-        'telegram',
+        'telegram'
       );
       return;
     }
@@ -758,7 +767,7 @@ export class AppService {
       await this.logger.info(
         `Telegram notification skipped: No active subscribers`,
         lead.id,
-        'telegram',
+        'telegram'
       );
       return;
     }
@@ -802,7 +811,7 @@ export class AppService {
         await this.logger.error(
           `Failed to send Telegram notification to chat ID ${subscriber.chatId}: ${error.message}`,
           lead.id,
-          'telegram',
+          'telegram'
         );
         // Continue with other subscribers even if one fails
       }
@@ -811,7 +820,7 @@ export class AppService {
     await this.logger.info(
       `Telegram notifications summary: ${successfulNotifications.length} sent, ${failedNotifications.length} failed`,
       lead.id,
-      'telegram',
+      'telegram'
     );
   }
 }
