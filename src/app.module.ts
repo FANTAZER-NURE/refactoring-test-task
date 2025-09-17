@@ -1,13 +1,19 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { LogsModule } from './logs/logs.module';
-import {TypedConfigModule } from './config/typed-config.module';
+import { TypedConfigModule } from './config/typed-config.module';
+import { IntegrationsModule } from './integrations/integrations.module';
+import { NotificationsModule } from './notifications/notifications.module';
+import { LeadsModule } from './leads/leads.module';
 
 @Module({
-  imports: [PrismaModule, LogsModule, TypedConfigModule],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [
+    PrismaModule,
+    LogsModule,
+    TypedConfigModule,
+    IntegrationsModule,
+    NotificationsModule,
+    LeadsModule,
+  ],
 })
 export class AppModule {}
