@@ -4,11 +4,11 @@ services:
     image: node:latest
     container_name: lead-handler-backend
     ports:
-      - "${LEAD_HANDLER_APP_PORT}:${LEAD_HANDLER_APP_PORT}"
+      - "3001:3001"
     environment:
       - NODE_ENV=${NODE_ENV}
       - DATABASE_URL=${DATABASE_URL_POSTGRES}
-      - LEAD_HANDLER_APP_PORT=${LEAD_HANDLER_APP_PORT}
+      - LEAD_HANDLER_APP_PORT=3001
     working_dir: /usr/src/app
     volumes:
       - .:/usr/src/app # Mount the current directory to allow hot-reloading
@@ -25,10 +25,10 @@ services:
     image: node:latest
     container_name: lead-handler-frontend
     ports:
-      - "${LEAD_HANDLER_FRONTEND_PORT}:${LEAD_HANDLER_FRONTEND_PORT}"
+      - "4001:4001"
     environment:
       - REACT_APP_API_URL=${REACT_APP_API_URL}
-      - LEAD_HANDLER_FRONTEND_PORT=${LEAD_HANDLER_FRONTEND_PORT}
+      - LEAD_HANDLER_FRONTEND_PORT=4001
     working_dir: /usr/src/app
     volumes:
       - ./frontend:/usr/src/app # Mount the client directory
