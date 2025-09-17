@@ -6,6 +6,9 @@
     "dist",
     "**/*spec.ts",
     "frontend",
-    "frontend/**/*"
+    "frontend/**/*",
+    "**/frontend/**/*",
+    ".next",
+    "**/.next/**/*"
   ]
 }

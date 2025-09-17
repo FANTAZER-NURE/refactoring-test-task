@@ -18,5 +18,12 @@
     "forceConsistentCasingInFileNames": false,
     "noFallthroughCasesInSwitch": false
   },
-  "exclude": ["frontend/**/*", "node_modules", "dist"]
+  "exclude": [
+    "frontend/**/*",
+    "**/frontend/**/*",
+    "node_modules",
+    "dist",
+    ".next",
+    "**/.next/**/*"
+  ]
 }
