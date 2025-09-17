@@ -5,6 +5,7 @@ import { TypedConfigModule } from './config/typed-config.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { LeadsModule } from './leads/leads.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { LeadsModule } from './leads/leads.module';
     IntegrationsModule,
     NotificationsModule,
     LeadsModule,
+    AdminModule,
   ],
 })
 export class AppModule {}
