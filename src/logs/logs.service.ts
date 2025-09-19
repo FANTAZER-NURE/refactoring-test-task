@@ -10,9 +10,24 @@ export class LogsService {
    * Create a new log entry
    */
   async createLog(createLogDto: CreateLogDto) {
+    const isValidSeverity = (value: any): value is LogSeverity =>
+      Object.values(LogSeverity).includes(value as LogSeverity);
+
+    const normalizedSeverity: LogSeverity = isValidSeverity(
+      createLogDto.severity
+    )
+      ? (createLogDto.severity as LogSeverity)
+      : LogSeverity.INFO;
+
+    const normalizedContext = createLogDto.context?.trim()
+      ? createLogDto.context
+      : 'general';
+
     return this.prisma.logs.create({
       data: {
         ...createLogDto,
+        severity: normalizedSeverity,
+        context: normalizedContext,
       },
     });
   }
@@ -23,7 +38,7 @@ export class LogsService {
   async debug(
     message: string,
     leadId: number,
-    metadata?: Partial<CreateLogDto>,
+    metadata?: Partial<CreateLogDto>
   ) {
     return this.createLog({
       message,
@@ -41,7 +56,7 @@ export class LogsService {
     message: string,
     leadId: number,
     context: string,
-    metadata?: Partial<CreateLogDto>,
+    metadata?: Partial<CreateLogDto>
   ) {
     return this.createLog({
       message,
@@ -58,7 +73,7 @@ export class LogsService {
   async warning(
     message: string,
     leadId: number,
-    metadata?: Partial<CreateLogDto>,
+    metadata?: Partial<CreateLogDto>
   ) {
     return this.createLog({
       message,
@@ -75,7 +90,7 @@ export class LogsService {
     message: string,
     leadId: number,
     context: string,
-    metadata?: Partial<CreateLogDto>,
+    metadata?: Partial<CreateLogDto>
   ) {
     return this.createLog({
       message,
@@ -92,7 +107,7 @@ export class LogsService {
   async critical(
     message: string,
     leadId: number,
-    metadata?: Partial<CreateLogDto>,
+    metadata?: Partial<CreateLogDto>
   ) {
     return this.createLog({
       message,
