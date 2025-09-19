@@ -1,9 +1,8 @@
-./node_modules
+node_modules/
 .env
 .next
 dist
 **/node_modules/**
 **/dist/**
 **/build/**
-**/logs/**
 **/logs/**
