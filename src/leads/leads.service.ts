@@ -10,6 +10,7 @@ import { RobotnikService } from '../integrations/robotnik.service';
 import { SmsService } from '../notifications/sms.service';
 import { TelegramService } from '../notifications/telegram.service';
 import { TypedConfigService } from '../config/typed-config.service';
+import { BuyerConfigService } from '../config/buyer-config.service';
 
 @Injectable()
 export class LeadsService {
@@ -24,7 +25,8 @@ export class LeadsService {
     private readonly robotnik: RobotnikService,
     private readonly sms: SmsService,
     private readonly telegram: TelegramService,
-    private readonly config: TypedConfigService
+    private readonly config: TypedConfigService,
+    private readonly buyers: BuyerConfigService
   ) {}
 
   async createLead(createLeadDto: CreateLeadDto): Promise<string> {
@@ -190,10 +192,10 @@ export class LeadsService {
       };
       return this.robotnik.send(payload, lead.id);
     } else {
-      const buyerToken = this.generate_buyer_token(createLeadDto.buyer || '');
-      const linkId = this.generate_buyer_id(
-        createLeadDto.buyer || ''
-      ).toString();
+      const buyerToken = this.buyers.getBuyerToken(createLeadDto.buyer || '');
+      const linkId = this.buyers
+        .getBuyerNumericId(createLeadDto.buyer || '')
+        .toString();
       try {
         return await this.elnopy.send(
           {
@@ -271,48 +273,5 @@ export class LeadsService {
     };
   }
 
-  private generate_buyer_id(buyer: string): number {
-    switch (buyer) {
-      case 'vlasnyk':
-        return 4;
-      case 'legkokbbb':
-        return 5;
-      case 'taipan':
-        return 6;
-      case 'onion':
-        return 11;
-      case 'london':
-        return 13;
-      case 'pool':
-        return 16;
-      default:
-        return 0;
-    }
-  }
-
-  private generate_buyer_token(buyer: string): string {
-    const vlasnykToken = this.config.get('vlasnyk_token');
-    const legkokbbbToken = this.config.get('legkokbbb_token');
-    const taipanToken = this.config.get('taipan_token');
-    const onionToken = this.config.get('onion_token');
-    const londonToken = this.config.get('london_token');
-    const poolToken = this.config.get('pool_token');
-
-    switch (buyer) {
-      case 'vlasnyk':
-        return vlasnykToken;
-      case 'legkokbbb':
-        return legkokbbbToken;
-      case 'taipan':
-        return taipanToken;
-      case 'onion':
-        return onionToken;
-      case 'london':
-        return londonToken;
-      case 'pool':
-        return poolToken;
-      default:
-        return '0blYEt43pwdAa2VKdgrjcVb3Z2Jj0bn0iWhNem1ZOLF9mjGbCvn3WL6Mker4';
-    }
-  }
+  // buyer helpers moved to BuyerConfigService
 }

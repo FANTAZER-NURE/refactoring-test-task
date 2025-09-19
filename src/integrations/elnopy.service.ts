@@ -1,31 +1,26 @@
 import { Injectable } from '@nestjs/common';
-import axios from 'axios';
 import { LogsService } from '../logs/logs.service';
+import { HttpClientService } from '../http/http-client.service';
 
 @Injectable()
 export class ElnopyService {
-  constructor(private readonly logger: LogsService) {}
+  constructor(
+    private readonly logger: LogsService,
+    private readonly http: HttpClientService
+  ) {}
 
-  async send(
-    dataForElnopy: any,
-    leadId: number,
-  ): Promise<string> {
+  async send(dataForElnopy: any, leadId: number): Promise<string> {
     try {
-      const response = await axios({
-        method: 'post',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        url: `......`,
+      const response = await this.http.instance.post(`......`, dataForElnopy, {
+        headers: { 'Content-Type': 'application/json' },
         timeout: 20000,
-        data: dataForElnopy,
       });
 
       if (response.data && response.data.success === true) {
         await this.logger.info(
           `Elnopy API Response: ${JSON.stringify(response.data)}`,
           leadId,
-          'elnopy',
+          'elnopy'
         );
         if (response.data.autologin !== null) {
           return response.data.autologin;
@@ -40,7 +35,7 @@ export class ElnopyService {
             data: response.data,
           })}`,
           leadId,
-          'elnopy',
+          'elnopy'
         );
 
         if (
@@ -53,7 +48,8 @@ export class ElnopyService {
         }
       }
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || error.message || 'Unknown error';
+      const errorMessage =
+        error.response?.data?.message || error.message || 'Unknown error';
       await this.logger.error(
         `Elnopy API Error: ${JSON.stringify({
           message: error.message,
@@ -67,12 +63,10 @@ export class ElnopyService {
             : null,
         })}`,
         leadId,
-        'elnopy',
+        'elnopy'
       );
 
       throw new Error(errorMessage);
     }
   }
 }
-
-

@@ -6,6 +6,7 @@ import { LogsModule } from '../logs/logs.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { TypedConfigModule } from '../config/typed-config.module';
+import { BuyerConfigService } from '../config/buyer-config.service';
 
 @Module({
   imports: [
@@ -15,7 +16,7 @@ import { TypedConfigModule } from '../config/typed-config.module';
     NotificationsModule,
     TypedConfigModule,
   ],
-  providers: [LeadsService],
+  providers: [LeadsService, BuyerConfigService],
   controllers: [LeadsController],
   exports: [LeadsService],
 })

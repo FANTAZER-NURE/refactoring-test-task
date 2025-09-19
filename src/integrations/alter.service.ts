@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import axios from 'axios';
 import { LogsService } from '../logs/logs.service';
+import { HttpClientService } from '../http/http-client.service';
 
 @Injectable()
 export class AlterService {
-  constructor(private readonly logger: LogsService) {}
+  constructor(
+    private readonly logger: LogsService,
+    private readonly http: HttpClientService
+  ) {}
 
   async send(dataForAlter: any, leadId: number): Promise<string> {
     await this.logger.info(
@@ -14,11 +17,8 @@ export class AlterService {
     );
 
     try {
-      const response = await axios({
-        method: 'post',
-        url: `.......`,
+      const response = await this.http.instance.post(`.......`, dataForAlter, {
         timeout: 30000,
-        data: dataForAlter,
       });
 
       if (response.data.status === 'ok') {

@@ -1,31 +1,31 @@
 import { Injectable } from '@nestjs/common';
-import axios from 'axios';
 import { LogsService } from '../logs/logs.service';
 import { TypedConfigService } from '../config/typed-config.service';
+import { HttpClientService } from '../http/http-client.service';
 
 @Injectable()
 export class RobotnikService {
   constructor(
     private readonly logger: LogsService,
-    private readonly configService: TypedConfigService
+    private readonly configService: TypedConfigService,
+    private readonly http: HttpClientService
   ) {}
 
   async send(payload: any, leadId: number): Promise<string> {
     try {
-      const config = {
-        method: 'post' as const,
-        maxBodyLength: Infinity,
-        url: this.configService.get('robotnik_url'),
-        timeout: 10000,
-        headers: {
-          'Content-Type': 'application/json',
-          'x-apollo-operation-name': 'CreateLeadFromApi',
-          'apollo-require-preflight': 'true',
-        },
-        data: payload,
-      };
-
-      const response = await axios(config);
+      const response = await this.http.instance.post(
+        this.configService.get('robotnik_url'),
+        payload,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'x-apollo-operation-name': 'CreateLeadFromApi',
+            'apollo-require-preflight': 'true',
+          },
+          maxBodyLength: Infinity,
+          timeout: 10000,
+        }
+      );
 
       if (response.data.errors) {
         await this.logger.error(
