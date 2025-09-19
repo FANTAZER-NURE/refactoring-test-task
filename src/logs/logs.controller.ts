@@ -1,12 +1,13 @@
 import { Controller, Get, Param, Query, ParseIntPipe } from '@nestjs/common';
 import { LogsService } from './logs.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { LogSeverity } from './create-log.dto';
 
 @Controller('api/logs')
 export class LogsController {
   constructor(
     private logsService: LogsService,
-    private prisma: PrismaService,
+    private prisma: PrismaService
   ) {}
 
   @Get('')
@@ -18,7 +19,7 @@ export class LogsController {
     @Query('leadId') leadId?: string,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
-    @Query('search') search?: string,
+    @Query('search') search?: string
   ) {
     const pageNum = page ? parseInt(page, 10) : 1;
     const pageSizeNum = pageSize ? parseInt(pageSize, 10) : 25;
@@ -28,11 +29,21 @@ export class LogsController {
     const where: any = {};
 
     if (severity) {
-      where.severity = severity;
+      const sev = severity.toLowerCase();
+      const valid = [
+        LogSeverity.DEBUG,
+        LogSeverity.INFO,
+        LogSeverity.WARNING,
+        LogSeverity.ERROR,
+        LogSeverity.CRITICAL,
+      ];
+      if (valid.includes(sev as LogSeverity)) {
+        where.severity = sev as LogSeverity;
+      }
     }
 
     if (context) {
-      where.context = context;
+      where.context = { equals: context, mode: 'insensitive' };
     }
 
     if (leadIdNum) {
